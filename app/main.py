@@ -7,6 +7,7 @@ Endpoints:
   GET  /api/documents          list documents
   DELETE /api/documents/{id}   remove a document
   GET  /api/documents/{id}/file  original PDF
+  GET  /api/documents/{id}/cover its first page as a picture
   GET  /recipes                favourite recipes page
   GET  /api/recipes?q=...      list or search recipes; POST adds one by hand
   GET  /api/recipes/find?q=... the recipe that was asked for by name (used by voice)
@@ -27,9 +28,10 @@ from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool
 
-from . import catalog, db, embeddings, ingest, llm, procedure, recipe_page, recipes, search
+from . import catalog, covers, db, embeddings, ingest, llm, procedure, recipe_page, recipes, search
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("homeguide")
@@ -57,10 +59,23 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="HomeGuide", docs_url="/api/docs", lifespan=lifespan)
 
+# Browsers must ask whether a page or its styles changed, or an update shows new pages in old styles.
+FRESH = {"Cache-Control": "no-cache"}
+
+
+class Assets(StaticFiles):
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers.update(FRESH)
+        return response
+
+
+app.mount("/assets", Assets(directory=STATIC_DIR / "assets"))
+
 
 @app.get("/")
 def index():
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(STATIC_DIR / "index.html", headers=FRESH)
 
 
 @app.get("/health")
@@ -328,7 +343,22 @@ def get_file(doc_id: int):
     path = db.pdf_path(doc_id, row["filename"])
     if not path.exists():
         raise HTTPException(status_code=404, detail="File missing on disk")
-    return FileResponse(path, filename=row["filename"])
+    return FileResponse(path, filename=row["filename"], content_disposition_type="inline")
+
+
+@app.get("/api/documents/{doc_id}/cover")
+def get_cover(doc_id: int):
+    cover = covers.path(doc_id)
+    if not cover.exists():
+        # The page asks for every cover at once, and the shared connection cannot run one query in two threads
+        conn = db.connect()
+        with db.lock:
+            row = conn.execute("SELECT filename FROM documents WHERE id = ?", (doc_id,)).fetchone()
+        cover = row and covers.get(doc_id, db.pdf_path(doc_id, row["filename"]))
+    if not cover:
+        raise HTTPException(status_code=404, detail="No cover for this document")
+    # A document's file never changes and its id is never used again
+    return FileResponse(cover, headers={"Cache-Control": "max-age=604800"})
 
 
 # ---- recipes ----
@@ -377,7 +407,7 @@ class RecipeText(BaseModel):
 
 @app.get("/recipes")
 def recipes_page():
-    return FileResponse(STATIC_DIR / "recipes.html")
+    return FileResponse(STATIC_DIR / "recipes.html", headers=FRESH)
 
 
 @app.get("/api/recipes")

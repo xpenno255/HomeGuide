@@ -174,6 +174,7 @@ performs one retrieval and cannot stop another component from calling it again.
 | `POST /api/documents/{id}/reindex` | Rebuild chunks and embeddings from the stored file |
 | `DELETE /api/documents/{id}` | Remove a document |
 | `GET /api/documents/{id}/file` | Original file |
+| `GET /api/documents/{id}/cover` | First page of a PDF as a picture |
 
 `/query` returns at most ~3 KB of excerpt text by default (4 excerpts × 800 chars), sized
 so it fits comfortably in a small model's context. Raise `k` in the `resource_template`

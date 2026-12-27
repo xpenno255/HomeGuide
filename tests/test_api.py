@@ -109,6 +109,17 @@ class TestQuery:
         assert body["results"] == []
 
 
+class TestPages:
+    def test_pages_and_everything_they_load_from_here(self, client):
+        import re
+
+        for page in ("/", "/recipes"):
+            html = client.get(page).text
+            assert "googleapis" not in html
+            for asset in set(re.findall(r'(?:href|src)="(/assets/[^"]+)"', html)):
+                assert client.get(asset).status_code == 200, asset
+
+
 class TestDocuments:
     def test_list_shape(self, client):
         _upload(client)
@@ -123,6 +134,46 @@ class TestDocuments:
 
     def test_file_404_for_unknown_document(self, client):
         assert client.get("/api/documents/999/file").status_code == 404
+
+    def test_cover_is_drawn_once_and_goes_with_the_document(self, client):
+        import pymupdf
+
+        from app import covers
+
+        pdf = pymupdf.open()
+        pdf.new_page().insert_text((72, 72), "Descale the kettle with citric acid every month.")
+        doc_id = client.post("/api/upload", files={"file": ("kettle.pdf", pdf.tobytes())}).json()["id"]
+        resp = client.get(f"/api/documents/{doc_id}/cover")
+        assert resp.status_code == 200 and resp.content.startswith(b"\xff\xd8")
+        drawn = covers.path(doc_id).stat().st_mtime_ns
+        client.get(f"/api/documents/{doc_id}/cover")
+        assert covers.path(doc_id).stat().st_mtime_ns == drawn
+        client.delete(f"/api/documents/{doc_id}")
+        assert not covers.path(doc_id).exists()
+
+    def test_covers_asked_for_all_at_once(self, client):
+        from concurrent.futures import ThreadPoolExecutor
+
+        import pymupdf
+
+        from app import covers
+
+        pdf = pymupdf.open()
+        pdf.new_page().insert_text((72, 72), "Descale the kettle with citric acid every month.")
+        data = pdf.tobytes()
+        ids = [client.post("/api/upload", files={"file": (f"{n}.pdf", data)}).json()["id"] for n in range(4)]
+        for doc_id in ids[1:]:  # drawn already, except the first
+            client.get(f"/api/documents/{doc_id}/cover")
+        with ThreadPoolExecutor(12) as pool:
+            codes = list(pool.map(lambda i: client.get(f"/api/documents/{i}/cover").status_code, ids * 15))
+        assert set(codes) == {200}
+        assert not list(covers.path(1).parent.glob("*.part.jpg"))
+
+    def test_no_cover_for_text_broken_or_unknown_documents(self, client):
+        text = _upload(client).json()["id"]
+        broken = client.post("/api/upload", files={"file": ("bad.pdf", b"not a pdf")}).json()["id"]
+        for doc_id in (text, broken, 999):
+            assert client.get(f"/api/documents/{doc_id}/cover").status_code == 404
 
     def test_delete(self, client):
         doc_id = _upload(client).json()["id"]

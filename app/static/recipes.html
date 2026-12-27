@@ -4,229 +4,58 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<title>HomeGuide — recipes</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --paper: #F3F4F1;
-    --card: #FFFFFF;
-    --ink: #26302C;
-    --muted: #6B756F;
-    --line: #DBDFD7;
-    --grid: rgba(43, 94, 167, 0.14);
-    --blue: #2B5EA7;
-    --blue-soft: #E7EEF8;
-    --amber: #9A6A0B;
-    --amber-soft: #F6EEDB;
-    --green: #4C7A3D;
-    --green-soft: #E9F1E5;
-    --grey-soft: #ECEEEA;
-    --red: #A33D2E;
-    --radius: 6px;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  * { box-sizing: border-box; margin: 0; }
-  body {
-    background: var(--paper);
-    color: var(--ink);
-    font-family: "Barlow", system-ui, -apple-system, sans-serif;
-    font-size: 16px;
-    line-height: 1.5;
-  }
-  a { color: var(--blue); }
-  button { font-family: inherit; }
-  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-
-  /* ---- header: engineering graph paper ---- */
-  header {
-    background-color: #FBFCFA;
-    background-image:
-      linear-gradient(var(--grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 26px 26px;
-    border-bottom: 1px solid var(--line);
-  }
-  .header-inner {
-    max-width: 880px;
-    margin: 0 auto;
-    padding: 34px 20px 26px;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-  .wordmark h1 {
-    font-size: 30px;
-    font-weight: 700;
-    letter-spacing: -0.3px;
-  }
-  .wordmark h1 span { color: var(--blue); }
-  .wordmark p { color: var(--muted); font-size: 15px; margin-top: 2px; }
-  .stats {
-    font-family: var(--mono);
-    font-size: 12.5px;
-    color: var(--muted);
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 8px 12px;
-    white-space: nowrap;
-  }
-  .stats b { color: var(--ink); font-weight: 500; }
-  .stats .warn { color: var(--amber); }
-
-  .pages { display: flex; gap: 14px; font-weight: 600; font-size: 15px; }
-  .pages a { text-decoration: none; }
-
-  main { max-width: 880px; margin: 0 auto; padding: 26px 20px 70px; }
-
-  section { margin-bottom: 34px; }
-  h2 {
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: var(--muted);
-    margin-bottom: 10px;
-  }
-
-  .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 16px;
-  }
-
-  .btn {
-    padding: 10px 18px;
-    border: none;
-    border-radius: var(--radius);
-    background: var(--blue);
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .btn:hover { background: #234E8C; }
-  .btn:disabled { opacity: 0.5; cursor: default; }
-  .hint { color: var(--muted); font-size: 13.5px; margin-top: 8px; }
-
-  label.field { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
-  label.field input, label.field select {
-    display: block; width: 100%; margin-top: 4px;
-    font: inherit; font-weight: 400;
-    padding: 9px 11px;
-    border: 1px solid var(--line); border-radius: var(--radius);
-    background: var(--card); color: var(--ink);
-  }
-  .icon-btn {
-    background: none;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 6px 10px;
-    font-size: 13px;
-    color: var(--muted);
-    cursor: pointer;
-    text-decoration: none;
-  }
-  .icon-btn:hover { color: var(--ink); border-color: var(--muted); }
-  .icon-btn.danger:hover { color: var(--red); border-color: var(--red); }
-
-  label.field textarea {
-    display: block; width: 100%; margin-top: 4px; font: inherit; font-weight: 400; color: var(--ink);
-    padding: 9px 11px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); resize: vertical;
-  }
-  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .row input[type=url], .row input[type=search] {
-    flex: 1; min-width: 200px; font: inherit; padding: 10px 12px; border: 1px solid var(--line);
-    border-radius: var(--radius); background: var(--card); color: var(--ink);
-  }
-  .msg { font-size: 14px; min-height: 21px; margin-top: 8px; }
-  .msg.err { color: var(--red); } .msg.ok { color: var(--green); }
-  .form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .form .full { grid-column: 1 / -1; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 14px; }
-  .tile {
-    display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 0; overflow: hidden;
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-  }
-  .tile:hover { border-color: var(--blue); }
-  .tile .pic { height: 120px; background: var(--grey-soft) center / cover; }
-  .tile .about { padding: 10px 12px 12px; }
-  .tile b { display: block; font-weight: 600; line-height: 1.3; }
-  .meta { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .check { background: var(--amber-soft); color: var(--amber); border-radius: var(--radius); padding: 10px 12px; margin-top: 12px; font-size: 14.5px; }
-  .recipe h1 { font-size: 26px; line-height: 1.2; }
-  .recipe .columns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 26px; margin-top: 20px; }
-  .recipe ul { list-style: none; padding: 0; } .recipe ul li { padding: 6px 0; border-bottom: 1px solid var(--line); }
-  .recipe ol { padding-left: 24px; } .recipe ol li { padding: 0 0 12px 4px; }
-  .recipe h3 { font-size: 15px; margin: 14px 0 4px; }
-  .recipe .notes p { margin-bottom: 8px; }
-  .heat { display: flex; flex-wrap: wrap; gap: 6px; }
-  .heat span { font-family: var(--mono); font-size: 12.5px; background: var(--amber-soft); color: var(--amber); border-radius: var(--radius); padding: 3px 8px; }
-  .recipe ol .heat { margin-top: 5px; }
-  .part { font: inherit; font-size: 13px; font-weight: 600; color: var(--blue); background: var(--blue-soft); border: 0; border-radius: var(--radius); padding: 2px 8px; margin-left: 4px; cursor: pointer; }
-  .linked li { display: flex; gap: 8px; align-items: center; } .linked li a { flex: 1; } .linked select { font: inherit; font-size: 14px; padding: 7px; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); }
-  .serves { display: inline-flex; align-items: center; gap: 8px; }
-  .serves b { min-width: 26px; text-align: center; }
-  .same { color: var(--muted); font-size: 12.5px; }
-  .empty { padding: 26px; text-align: center; color: var(--muted); }
-  [hidden] { display: none !important; }
-  @media (max-width: 620px) { .recipe .columns { grid-template-columns: 1fr; } .form { grid-template-columns: 1fr 1fr; } }
-</style>
+<title>HomeGuide: your favourite recipes</title>
+<meta name="theme-color" content="#F3F5F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1220" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='22' fill='%23fff' stroke='%231F3F94' stroke-width='3.5'/%3E%3Cpath d='M12.5 24.5 24 14l11.5 10.5M16 22v12h16V22' fill='none' stroke='%231F3F94' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="/assets/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-<header>
-  <div class="header-inner">
-    <div class="wordmark">
-      <h1>Home<span>Guide</span></h1>
-      <p>Your favourite recipes</p>
-    </div>
-    <nav class="pages"><a href="/">Documents</a> <b>Recipes</b></nav>
-  </div>
+
+<header class="wrap top">
+  <a class="brand" href="/">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="disc" cx="24" cy="24" r="22" stroke-width="3"/><path d="M12.5 24.5 24 14l11.5 10.5M16 22v12h16V22" stroke-width="3"/><path d="M20 28.5h8" stroke-width="3"/></svg>
+    <span>HomeGuide</span>
+  </a>
+  <nav class="pages"><a href="/">Documents</a><a href="/recipes" aria-current="page">Recipes</a></nav>
 </header>
 
-<main>
+<main class="wrap">
   <div id="list-view">
-    <section>
-      <h2>Add a recipe</h2>
-      <div class="card">
-        <form class="row" id="link-form">
-          <input type="url" id="link" placeholder="Paste a link to a recipe or a YouTube video" aria-label="Link to a recipe or a YouTube video" required>
-          <button class="btn" id="link-btn">Save recipe</button>
-        </form>
-        <p class="msg" id="link-msg" role="status"></p>
-        <div class="row" id="video-found" hidden style="margin-bottom: 12px;"></div>
-        <div class="row">
-          <button class="icon-btn" id="paste-open">Paste a recipe</button>
-          <button class="icon-btn" id="hand-open">Type one in</button>
-        </div>
-        <form id="paste-form" hidden style="margin-top: 14px;">
-          <label class="field">The recipe, copied from anywhere
-            <textarea id="paste-text" rows="9" required></textarea>
-          </label>
-          <div class="row" style="margin-top: 10px;"><button class="btn" id="paste-btn">Read it</button>
-            <button class="icon-btn" type="button" id="paste-cancel">Cancel</button></div>
-          <p class="msg" id="paste-msg" role="status"></p>
-        </form>
+    <div class="head">
+      <h1>Recipes</h1>
+      <button class="btn" id="add-btn" aria-expanded="false" aria-controls="add-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a recipe</button>
+    </div>
+    <section class="panel" id="add-panel" hidden>
+      <form class="row" id="link-form">
+        <input class="line-input" type="url" id="link" placeholder="Paste a link to a recipe or a YouTube video" aria-label="Link to a recipe or a YouTube video" required>
+        <button class="btn" id="link-btn">Save recipe</button>
+      </form>
+      <p class="msg" id="link-msg" role="status"></p>
+      <div class="row" id="video-found" hidden></div>
+      <div class="row">
+        <button class="quiet" id="paste-open">Paste the text instead</button>
+        <button class="quiet" id="hand-open">Type one in</button>
       </div>
+      <form id="paste-form" hidden>
+        <label class="field">The recipe, copied from anywhere
+          <textarea id="paste-text" rows="9" required></textarea>
+        </label>
+        <div class="row"><button class="btn" id="paste-btn">Read it</button>
+          <button class="quiet" type="button" id="paste-cancel">Cancel</button></div>
+        <p class="msg" id="paste-msg" role="status"></p>
+      </form>
     </section>
-    <section>
-      <h2>Recipes</h2>
-      <div class="row"><input type="search" id="search" placeholder="Search by name or ingredient" aria-label="Search recipes"></div>
-      <div id="recipes"></div>
-    </section>
+    <div class="search find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="search" placeholder="Search by name or ingredient" aria-label="Search recipes"></div>
+    <div id="recipes" aria-live="polite"></div>
   </div>
   <div id="recipe-view" hidden></div>
-  <form class="card" id="edit-view" hidden></form>
+  <form class="edit" id="edit-view" hidden></form>
 </main>
 
+<script src="/assets/ui.js"></script>
 <script>
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-
 async function api(path, method = "GET", body) {
   let res;
   try {
@@ -253,23 +82,27 @@ function route() {
 addEventListener("hashchange", route);
 
 /* ---- list ---- */
+function showAdd(open) {
+  $("add-panel").hidden = !open;
+  $("add-btn").setAttribute("aria-expanded", open);
+}
+$("add-btn").addEventListener("click", () => { showAdd($("add-panel").hidden); if (!$("add-panel").hidden) $("link").focus(); });
 let asked = 0;
 async function loadList() {
   const turn = ++asked, q = $("search").value.trim();
   try {
     const { recipes } = await api("/api/recipes?q=" + encodeURIComponent(q));
     if (turn !== asked) return;
+    if (!recipes.length && !q) showAdd(true);
     $("recipes").innerHTML = !recipes.length
       ? `<div class="empty">${q ? "No recipe has that." : "No recipes yet. Paste a link above to save your first one."}</div>`
-      : `<div class="grid">${recipes.map(r => `
-        <button class="tile" data-id="${r.id}">
-          <div class="pic" data-pic="${esc(web(r.image_url) ? r.image_url : "")}"></div>
-          <div class="about"><b>${esc(r.title)}</b>
-            <div class="meta">${[time(r.total_minutes), r.servings_text && (/[a-z]/i.test(r.servings_text) ? r.servings_text : "serves " + r.servings_text)].filter(Boolean).map(esc).join(" · ")}</div>
-            <div class="meta">${esc(r.needs_check ? "please check" : r.source_name)}</div></div>
-        </button>`).join("")}</div>`;
-    document.querySelectorAll("[data-pic]").forEach(p => { if (p.dataset.pic) p.style.backgroundImage = `url(${JSON.stringify(p.dataset.pic)})`; });
-    document.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => location.hash = b.dataset.id));
+      : `<div class="tiles">${recipes.map(r => `
+        <a class="tile" href="#${r.id}">
+          <div class="pic">${web(r.image_url) ? `<img src="${esc(r.image_url)}" alt="" loading="lazy">` : ""}</div>
+          <h2>${esc(r.title)}</h2>
+          <div class="facts">${r.total_minutes ? `<b>${time(r.total_minutes)}</b>` : ""}${r.servings_text ? `<span>${esc(/[a-z]/i.test(r.servings_text) ? r.servings_text : "Serves " + r.servings_text)}</span>` : ""}${r.needs_check ? `<span class="warn">Please check</span>` : `<span>${esc(r.source_name)}</span>`}</div>
+        </a>`).join("")}</div>`;
+    pictures($("recipes"));
   } catch (err) { if (turn === asked) $("recipes").innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
 }
 let typing;
@@ -282,7 +115,7 @@ function offer(buttons) {
   $("video-found").hidden = !buttons.length;
   $("video-found").replaceChildren(...buttons.map(([text, act]) => {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "icon-btn"; b.textContent = text; b.addEventListener("click", act);
+    b.type = "button"; b.className = "quiet"; b.textContent = text; b.addEventListener("click", act);
     return b;
   }));
 }
@@ -339,6 +172,8 @@ function grouped(lines, tag, one) {
   }
   return html + (group === null ? "" : `</${tag}>`);
 }
+/* the amount at the start of an ingredient stands out */
+const amount = t => esc(t).replace(/^(?:\d|[¼½¾⅐-⅞])[\d¼½¾⅐-⅞.,\/ –-]*(?:(?:kg|g|ml|cl|l)\b)?/i, m => `<span class="amount">${m.trimEnd().replace(/\d+\/\d+/g, "<i>$&</i>")}</span>${m.slice(m.trimEnd().length)}`);
 const degrees = h => `<div class="heat">${h.map(x => `<span>${esc(x.kind === "inside" ? `${x.text} inside` : x.text)}</span>`).join("")}</div>`;
 let opening = 0, written = false;
 async function openRecipe(id, servings) {
@@ -346,38 +181,54 @@ async function openRecipe(id, servings) {
   let r;
   const ask = new URLSearchParams({ ...(servings && { servings }), ...(written && { as_written: true }) });
   try { r = await api(`/api/recipes/${id}?${ask}`); }
-  catch (err) { if (turn === opening) { show("recipe-view"); $("recipe-view").innerHTML = `<p><a href="#">← All recipes</a></p><div class="empty">${esc(err.message)}</div>`; } return; }
+  catch (err) { if (turn === opening) { show("recipe-view"); $("recipe-view").innerHTML = `<a class="back" href="#">${BACK}All recipes</a><div class="empty">${esc(err.message)}</div>`; } return; }
   if (turn !== opening) return;
   const now = servings || r.servings, step = r.servings && r.servings <= 2 ? r.servings / 2 : 1;
-  const times = [["prep", r.prep_minutes], ["cook", r.cook_minutes], ["total", r.total_minutes]].filter(t => t[1]).map(t => `${t[0]} ${time(t[1])}`);
+  const times = [["Prep", r.prep_minutes], ["Cook", r.cook_minutes], ["Total", r.total_minutes]].filter(t => t[1]);
+  const out = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+  const hot = [...(r.heat.oven || []).map(text => ({ text: "Oven " + text })), ...(r.heat.hob ? [{ text: "Hob: " + r.heat.hob.map(h => h.replace(" heat", "")).join(", then ") }] : [])];
+  const from = [web(r.source_url) ? `From ${out(r.source_url, esc(r.source_name || "website"))}` : r.source_name && `From ${esc(r.source_name)}`,
+    r.used_in.length && `Used in ${r.used_in.map(u => `<a href="#${u.id}">${esc(u.title)}</a>`).join(", ")}`].filter(Boolean);
   $("recipe-view").innerHTML = `
-    <p style="margin-bottom: 14px;"><a href="#">← All recipes</a></p>
-    <div class="card recipe">
-      <h1>${esc(r.title)}</h1>
-      <div class="meta">${times.join(" · ")}${web(r.source_url) ? `${times.length ? " · " : ""}<a href="${esc(r.source_url)}" target="_blank" rel="noopener noreferrer">${esc(r.source_name || "website")}</a>` : r.source_name ? `${times.length ? " · " : ""}${esc(r.source_name)}` : ""}${web(r.video_url) ? ` · <a href="${esc(r.video_url)}" target="_blank" rel="noopener noreferrer">Watch the video</a>` : ""}</div>
-      ${r.needs_check ? `<div class="check">This page had no recipe data, so the local model picked out the lines. Check it against the website, then use Edit and Save.</div>` : ""}
-      <div class="row" style="margin-top: 14px;">
-        ${r.servings ? `<span class="serves"><button class="icon-btn" id="fewer" aria-label="Fewer">−</button><b>${+now.toFixed(2)}</b><button class="icon-btn" id="more" aria-label="More">+</button>
-          <span class="meta" style="margin: 0;">${now === r.servings ? esc(/[a-z]/i.test(r.servings_text) ? r.servings_text : "servings") : `recipe: ${esc(r.servings_text)}`}</span></span>` : ""}
-        <span style="flex: 1;"></span>
-        <button class="icon-btn" id="written" aria-pressed="${written}">${written ? "Show metric" : "Show as written"}</button>
-        <button class="icon-btn" id="edit">Edit</button><button class="icon-btn danger" id="delete">Delete</button>
+    <a class="back" href="#">${BACK}All recipes</a>
+    <div class="hero ${web(r.image_url) ? "" : "plain"}">
+      <div>
+        <h1>${esc(r.title)}</h1>
+        ${from.map(f => `<p class="source">${f}</p>`).join("")}
+        ${times.length ? `<dl class="times">${times.map(t => `<div><dt>${t[0]}</dt><dd>${time(t[1])}</dd></div>`).join("")}</dl>` : ""}
+        ${hot.length ? degrees(hot) : ""}
+        ${r.needs_check ? `<div class="check">This page had no recipe data, so the local model picked out the lines. Check it against the website, then use Edit and Save.</div>` : ""}
+        <div class="row">
+          ${web(r.video_url) ? `<a class="quiet" href="${esc(r.video_url)}" target="_blank" rel="noopener noreferrer">Watch the video</a>` : ""}
+          <button class="quiet" id="edit">Edit</button>
+          <button class="quiet" id="written" aria-pressed="${written}">Original measures</button>
+          <details class="menu"><summary class="icon" aria-label="More for this recipe">${MORE}</summary>
+            <div><button class="danger" id="delete">Delete recipe</button></div></details>
+        </div>
       </div>
-      ${r.heat.oven || r.heat.hob ? `<div style="margin-top: 14px;">${degrees([...(r.heat.oven || []).map(text => ({ text: "Oven " + text })), ...(r.heat.hob ? [{ text: "Hob: " + r.heat.hob.map(h => h.replace(" heat", "")).join(", then ") }] : [])])}</div>` : ""}
-      ${r.used_in.length ? `<p class="hint">Used in ${r.used_in.map(u => `<a href="#${u.id}">${esc(u.title)}</a>`).join(", ")}</p>` : ""}
-      <div class="columns">
-        <div><h2>Ingredients</h2>${grouped(r.ingredients, "ul", i => `<li>${esc(i.text)}${i.scaled === false && /\d/.test(i.text) ? ` <span class="same">(not changed)</span>` : ""}${!i.recipe ? "" : i.recipe.id ? ` <a class="part" style="text-decoration: none;" href="#${i.recipe.id}">Recipe</a>` : ` <button class="part" data-add="${esc(i.recipe.url)}">+ Save its recipe</button>`}</li>`)}
-          <h2 style="margin-top: 22px;">Linked recipes</h2>
-          <ul class="linked">${r.linked.map(x => `<li>${x.id ? `<a href="#${x.id}">${esc(x.title)}</a>` : `<a href="${esc(web(x.url) ? x.url : "#")}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><button class="part" data-add="${esc(x.url)}">+ Save</button>`}<button class="icon-btn" data-part="${esc(x.id ? "other=" + x.id : "url=" + encodeURIComponent(x.url))}" aria-label="Unlink ${esc(x.title)}">×</button></li>`).join("")}</ul>
-          <form class="linked row" id="join" style="margin-top: 10px;"><select id="join-id" aria-label="Recipe to link" required><option value="">Link another recipe…</option></select>
-            <select id="join-line" aria-label="For which ingredient" hidden><option value="">Whole recipe</option></select><button class="icon-btn" id="join-btn" hidden>Link</button></form>
-          ${web(r.source_url) ? `<button class="icon-btn" id="find" style="margin-top: 10px;">Look for notes and links on the website</button>` : ""}
-          <p class="msg" id="links-msg" role="status"></p></div>
-        <div><h2>Method</h2>${now !== r.servings ? `<p class="same" style="margin-bottom: 8px;">Amounts and times inside the steps are still those of the original recipe.</p>` : ""}
-          ${grouped(r.steps, "ol", s => `<li>${esc(s.text)}${s.heat ? degrees(s.heat) : ""}</li>`)}
-          ${r.notes ? `<h2 style="margin-top: 18px;">Notes</h2><div class="notes">${r.notes.split("\n").filter(l => l.trim()).map(l => `<p>${esc(l)}</p>`).join("")}</div>` : ""}</div>
+      ${web(r.image_url) ? `<div class="plate${/ytimg\.com/.test(r.image_url) ? " wide" : ""}" data-gone><img src="${esc(r.image_url)}" alt=""></div>` : ""}
+    </div>
+    <div class="cook">
+      <section class="ingredients panel">
+        <div class="head"><h2>Ingredients</h2>
+          ${r.servings ? `<div class="serves"><button class="icon" id="fewer" aria-label="Fewer servings">${icon('<path d="M6 12h12"/>')}</button><b>${+now.toFixed(2)}</b><button class="icon" id="more" aria-label="More servings">${icon('<path d="M12 6v12M6 12h12"/>')}</button></div>` : ""}</div>
+        ${r.servings ? `<p class="same">${now === r.servings ? esc(/[a-z]/i.test(r.servings_text) ? r.servings_text : `Serves ${r.servings_text}`) : `Changed from ${esc(/[a-z]/i.test(r.servings_text) ? r.servings_text : `${r.servings_text} servings`)}`}</p>` : ""}
+        ${grouped(r.ingredients, "ul", i => `<li>${amount(i.text)}${i.scaled === false && /\d/.test(i.text) ? ` <span class="same">(not changed)</span>` : ""}${!i.recipe ? "" : i.recipe.id ? ` <a class="part" href="#${i.recipe.id}">See recipe</a>` : ` <button class="part" data-add="${esc(i.recipe.url)}">Save its recipe</button>`}</li>`)}
+      </section>
+      <div>
+        <section class="method"><h2>Method</h2>
+          ${now !== r.servings ? `<p class="same">Amounts and times inside the steps are still those of the original recipe.</p>` : ""}
+          ${grouped(r.steps, "ol", s => `<li>${esc(s.text)}${s.heat ? degrees(s.heat) : ""}</li>`)}</section>
+        ${r.notes ? `<section class="extra"><h2>Notes</h2><div class="notes">${r.notes.split("\n").filter(l => l.trim()).map(l => `<p>${esc(l)}</p>`).join("")}</div></section>` : ""}
+        <section class="extra linked"><h2>Linked recipes</h2>
+          <ul>${r.linked.map(x => `<li>${x.id ? `<a href="#${x.id}">${esc(x.title)}</a>` : `${out(web(x.url) ? x.url : "#", esc(x.title))}<button class="part" data-add="${esc(x.url)}">Save</button>`}<button class="icon" data-part="${esc(x.id ? "other=" + x.id : "url=" + encodeURIComponent(x.url))}" aria-label="Unlink ${esc(x.title)}">${icon('<path d="M7 7l10 10M17 7 7 17"/>')}</button></li>`).join("")}</ul>
+          <form class="row" id="join"><select id="join-id" aria-label="Recipe to link" required><option value="">Link another recipe…</option></select>
+            <select id="join-line" aria-label="For which ingredient" hidden><option value="">Whole recipe</option></select><button class="quiet" id="join-btn" hidden>Link</button>
+            ${web(r.source_url) ? `<button class="quiet" type="button" id="find">Look for notes and links on the website</button>` : ""}</form>
+          <p class="msg" id="links-msg" role="status"></p></section>
       </div>
     </div>`;
+  pictures($("recipe-view"));
   if (!servings) show("recipe-view");
   if (r.servings) {
     $("fewer").disabled = now - step <= 0;
@@ -427,22 +278,23 @@ function toLines(text) {
 }
 function edit(r, note, doubts = []) {
   $("edit-view").innerHTML = `
-    <div class="form">
-      ${note ? `<div class="full check" style="margin: 0;"><p>${esc(note)}${web(r.video_url) ? ` <a href="${esc(r.video_url)}" target="_blank" rel="noopener noreferrer">Watch the video</a>` : ""}</p>
-        ${doubts.length ? `<p style="margin-top: 8px;"><b>Not clearly heard, so the numbers may be wrong:</b></p><ul style="padding-left: 20px;">${doubts.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}</div>` : ""}
+    <h1>${r.id ? "Edit recipe" : r.title ? "Check and save" : "New recipe"}</h1>
+    <div class="panel form">
+      ${note ? `<div class="full check"><p>${esc(note)}${web(r.video_url) ? ` <a href="${esc(r.video_url)}" target="_blank" rel="noopener noreferrer">Watch the video</a>` : ""}</p>
+        ${doubts.length ? `<p style="margin-top: 8px;"><b>Not clearly heard, so the numbers may be wrong:</b></p><ul>${doubts.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}</div>` : ""}
       <label class="field full">Name<input id="e-title" required maxlength="200" value="${esc(r.title)}"></label>
       <label class="field">Serves<input id="e-servings" type="number" step="any" min="0.1" max="500" value="${esc(r.servings)}"></label>
-      <label class="field">Prep, minutes<input id="e-prep" type="number" min="1" max="20160" value="${esc(r.prep_minutes)}"></label>
-      <label class="field">Cook, minutes<input id="e-cook" type="number" min="1" max="20160" value="${esc(r.cook_minutes)}"></label>
-      <label class="field">Total, minutes<input id="e-total" type="number" min="1" max="20160" value="${esc(r.total_minutes)}"></label>
-      <label class="field full">Ingredients, one a line, in any measures: they are shown in metric. A line that ends in “:” starts a part, such as “For the sauce:”
+      <label class="field">Prep minutes<input id="e-prep" type="number" min="1" max="20160" value="${esc(r.prep_minutes)}"></label>
+      <label class="field">Cook minutes<input id="e-cook" type="number" min="1" max="20160" value="${esc(r.cook_minutes)}"></label>
+      <label class="field">Total minutes<input id="e-total" type="number" min="1" max="20160" value="${esc(r.total_minutes)}"></label>
+      <label class="field full">Ingredients<small>One on each line, in any measures: they are shown in metric. A line that ends in “:” starts a part, such as “For the sauce:”</small>
         <textarea id="e-ingredients" rows="12" required>${esc(toText(r.ingredients, "\n"))}</textarea></label>
-      <label class="field full">Method, one step a line
+      <label class="field full">Method<small>One step on each line</small>
         <textarea id="e-steps" rows="12" required>${esc(toText(r.steps, "\n"))}</textarea></label>
       <label class="field full">Notes<textarea id="e-notes" rows="5">${esc(r.notes)}</textarea></label>
       <label class="field full">Link<input id="e-link" type="url" value="${esc(r.source_url)}"></label>
-      <div class="full row"><button class="btn" id="e-save">Save</button><button class="icon-btn" type="button" id="e-cancel">Cancel</button></div>
-      <p class="msg full" id="e-msg" role="status" style="margin: 0;"></p>
+      <div class="full row"><button class="btn" id="e-save">Save</button><button class="quiet" type="button" id="e-cancel">Cancel</button></div>
+      <p class="msg full" id="e-msg" role="status"></p>
     </div>`;
   const num = id => $(id).value === "" ? null : +$(id).value;
   $("e-cancel").addEventListener("click", route);
@@ -466,7 +318,7 @@ function edit(r, note, doubts = []) {
 
 /* A bookmark or a phone's share button can open /recipes?add=LINK. It fills the box; saving is still a press. */
 const add = new URLSearchParams(location.search).get("add");
-if (add) $("link").value = add;
+if (add) { showAdd(true); $("link").value = add; }
 route();
 </script>
 </body>

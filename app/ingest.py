@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from . import db, embeddings, search
+from . import covers, db, embeddings, search
 
 log = logging.getLogger("homeguide")
 
@@ -386,5 +386,6 @@ def delete_document(doc_id: int) -> bool:
         conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
         conn.commit()
     db.pdf_path(doc_id, row["filename"]).unlink(missing_ok=True)
+    covers.remove(doc_id)
     search.invalidate_cache()
     return True

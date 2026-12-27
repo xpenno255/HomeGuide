@@ -86,4 +86,4 @@ Four tuned behaviours embody real failures — none are arbitrary, and loosening
 
 Embeddings degrade gracefully: if fastembed can't load, everything runs keyword-only (`/health` reports which mode).
 
-The web UI is one self-contained file ([app/static/index.html](app/static/index.html)), vanilla JS, no build step.
+The web UI is two pages ([index.html](app/static/index.html) for documents, [recipes.html](app/static/recipes.html)), vanilla JS, no build step. Both load their look from [assets/style.css](app/static/assets/style.css) (colours for light and dark are the variables at the top) and shared helpers from `assets/ui.js`. The font is served from `assets` too, so the pages load nothing from Google. Library covers are the first page of each PDF, drawn once by [app/covers.py](app/covers.py) in a separate process and kept in `DATA_DIR/covers`.

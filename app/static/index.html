@@ -3,277 +3,57 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HomeGuide — household document library</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --paper: #F3F4F1;
-    --card: #FFFFFF;
-    --ink: #26302C;
-    --muted: #6B756F;
-    --line: #DBDFD7;
-    --grid: rgba(43, 94, 167, 0.14);
-    --blue: #2B5EA7;
-    --blue-soft: #E7EEF8;
-    --amber: #9A6A0B;
-    --amber-soft: #F6EEDB;
-    --green: #4C7A3D;
-    --green-soft: #E9F1E5;
-    --grey-soft: #ECEEEA;
-    --red: #A33D2E;
-    --radius: 6px;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  * { box-sizing: border-box; margin: 0; }
-  body {
-    background: var(--paper);
-    color: var(--ink);
-    font-family: "Barlow", system-ui, -apple-system, sans-serif;
-    font-size: 16px;
-    line-height: 1.5;
-  }
-  a { color: var(--blue); }
-  button { font-family: inherit; }
-  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-
-  /* ---- header: engineering graph paper ---- */
-  header {
-    background-color: #FBFCFA;
-    background-image:
-      linear-gradient(var(--grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 26px 26px;
-    border-bottom: 1px solid var(--line);
-  }
-  .header-inner {
-    max-width: 880px;
-    margin: 0 auto;
-    padding: 34px 20px 26px;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-  .wordmark h1 {
-    font-size: 30px;
-    font-weight: 700;
-    letter-spacing: -0.3px;
-  }
-  .wordmark h1 span { color: var(--blue); }
-  .wordmark p { color: var(--muted); font-size: 15px; margin-top: 2px; }
-  .stats {
-    font-family: var(--mono);
-    font-size: 12.5px;
-    color: var(--muted);
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 8px 12px;
-    white-space: nowrap;
-  }
-  .stats b { color: var(--ink); font-weight: 500; }
-  .stats .warn { color: var(--amber); }
-
-  .pages { display: flex; gap: 14px; font-weight: 600; font-size: 15px; }
-  .pages a { text-decoration: none; }
-
-  main { max-width: 880px; margin: 0 auto; padding: 26px 20px 70px; }
-
-  section { margin-bottom: 34px; }
-  h2 {
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: var(--muted);
-    margin-bottom: 10px;
-  }
-
-  .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 16px;
-  }
-
-  /* ---- ask ---- */
-  .ask-row { display: flex; gap: 10px; }
-  .ask-row input {
-    flex: 1;
-    font: inherit;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--card);
-    color: var(--ink);
-  }
-  .btn {
-    padding: 10px 18px;
-    border: none;
-    border-radius: var(--radius);
-    background: var(--blue);
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .btn:hover { background: #234E8C; }
-  .btn:disabled { opacity: 0.5; cursor: default; }
-  .hint { color: var(--muted); font-size: 13.5px; margin-top: 8px; }
-
-  .answer {
-    margin-top: 14px;
-    background: var(--green-soft);
-    border: 1px solid #CBDCC3;
-    border-left: 3px solid var(--green);
-    border-radius: var(--radius);
-    padding: 13px 15px;
-  }
-  .answer .cite {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--green);
-    margin-bottom: 6px;
-    letter-spacing: 0.2px;
-  }
-  .answer .text { font-size: 15px; white-space: pre-line; }
-
-  /* signature: excerpt slips with mono citation stamps */
-  .slips { margin-top: 14px; display: grid; gap: 10px; }
-  .slip {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--blue);
-    border-radius: var(--radius);
-    padding: 12px 14px;
-  }
-  .slip .cite {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--blue);
-    margin-bottom: 6px;
-    letter-spacing: 0.2px;
-  }
-  .slip .excerpt { font-size: 14.5px; white-space: pre-line; color: #3A443F; }
-  .empty-note {
-    font-family: var(--mono);
-    font-size: 13px;
-    color: var(--muted);
-    padding: 12px 2px;
-  }
-
-  /* ---- upload ---- */
-  .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .upload-grid .full { grid-column: 1 / -1; }
-  label.field { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
-  label.field input, label.field select {
-    display: block; width: 100%; margin-top: 4px;
-    font: inherit; font-weight: 400;
-    padding: 9px 11px;
-    border: 1px solid var(--line); border-radius: var(--radius);
-    background: var(--card); color: var(--ink);
-  }
-  .dropzone {
-    border: 1.5px dashed var(--line);
-    border-radius: var(--radius);
-    padding: 22px;
-    text-align: center;
-    color: var(--muted);
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
-  }
-  .dropzone.drag { border-color: var(--blue); background: var(--blue-soft); }
-  .dropzone .picked { font-family: var(--mono); font-size: 13px; color: var(--ink); }
-  .upload-actions { display: flex; align-items: center; gap: 12px; }
-  .msg { font-size: 14px; }
-  .msg.err { color: var(--red); }
-  .msg.ok { color: var(--green); }
-
-  /* ---- library ---- */
-  .doc { display: flex; align-items: center; gap: 14px; padding: 13px 16px; }
-  .doc + .doc { border-top: 1px solid var(--line); }
-  .doc-main { flex: 1; min-width: 0; }
-  .doc-title { font-weight: 600; font-size: 15.5px; }
-  .doc-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .chip {
-    font-family: var(--mono);
-    font-size: 11.5px;
-    padding: 3px 9px;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-  .chip.manual   { background: var(--blue-soft);  color: var(--blue); }
-  .chip.warranty { background: var(--amber-soft); color: var(--amber); }
-  .chip.house    { background: var(--green-soft); color: var(--green); }
-  .chip.other    { background: var(--grey-soft);  color: var(--muted); }
-  .chip.processing { background: var(--amber-soft); color: var(--amber); }
-  .chip.error      { background: #F7E4E0; color: var(--red); }
-  .doc-actions { display: flex; gap: 6px; }
-  .icon-btn {
-    background: none;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 6px 10px;
-    font-size: 13px;
-    color: var(--muted);
-    cursor: pointer;
-    text-decoration: none;
-  }
-  .icon-btn:hover { color: var(--ink); border-color: var(--muted); }
-  .icon-btn.danger:hover { color: var(--red); border-color: var(--red); }
-  .doc-error { font-size: 13px; color: var(--red); margin-top: 3px; }
-  .library-empty { padding: 26px; text-align: center; color: var(--muted); }
-
-  @media (max-width: 620px) {
-    .upload-grid { grid-template-columns: 1fr; }
-    .ask-row { flex-direction: column; }
-    .doc { flex-wrap: wrap; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
-  }
-</style>
+<title>HomeGuide: documents</title>
+<meta name="theme-color" content="#F3F5F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1220" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='22' fill='%23fff' stroke='%231F3F94' stroke-width='3.5'/%3E%3Cpath d='M12.5 24.5 24 14l11.5 10.5M16 22v12h16V22' fill='none' stroke='%231F3F94' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="/assets/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 
-<header>
-  <div class="header-inner">
-    <div class="wordmark">
-      <h1>Home<span>Guide</span></h1>
-      <p>Household document library for your voice assistant</p>
-    </div>
-    <nav class="pages"><b>Documents</b> <a href="/recipes">Recipes</a></nav>
-    <div class="stats" id="stats">loading…</div>
-  </div>
+<header class="wrap top">
+  <a class="brand" href="/">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="disc" cx="24" cy="24" r="22" stroke-width="3"/><path d="M12.5 24.5 24 14l11.5 10.5M16 22v12h16V22" stroke-width="3"/><path d="M20 28.5h8" stroke-width="3"/></svg>
+    <span>HomeGuide</span>
+  </a>
+  <nav class="pages"><a href="/" aria-current="page">Documents</a><a href="/recipes">Recipes</a></nav>
 </header>
 
-<main>
-  <section>
-    <h2>Try a question</h2>
-    <div class="card">
-      <div class="ask-row">
-        <input id="ask-input" type="search" placeholder="e.g. air fryer chicken cooking time, dishwasher fault code E4"
-               aria-label="Search the document library">
-        <button class="btn" id="ask-btn">Search</button>
-      </div>
-      <p class="hint" id="ask-hint">This runs the same search your Home Assistant agent uses, so you can check what it will see.</p>
-      <div id="answer"></div>
-      <div class="slips" id="results"></div>
+<main class="wrap">
+  <section class="ask">
+    <h1>What would you like to know?</h1>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input id="ask-input" type="search" placeholder="Air fryer chicken time" aria-label="Ask the document library">
+      <button class="btn" id="ask-btn">Ask</button>
     </div>
+    <p class="hint" id="ask-hint">This is the same search your voice assistant uses, so you can check what it will find.</p>
+    <div id="answer" aria-live="polite"></div>
+    <div class="slips" id="results"></div>
   </section>
 
-  <section>
-    <h2>Add a document</h2>
-    <form class="card upload-grid" id="upload-form">
-      <div class="dropzone full" id="dropzone" tabindex="0" role="button"
-           aria-label="Choose a PDF, TXT or MD file">
-        <span id="drop-label">Drop a PDF here, or click to choose a file</span>
+  <section class="library">
+    <div class="head">
+      <h2>Library</h2>
+      <div class="row">
+        <button class="quiet" id="add-btn" aria-expanded="false" aria-controls="upload-form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a document</button>
+        <details class="menu">
+          <summary class="icon" aria-label="More for the library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></summary>
+          <div>
+            <button id="reindex-all-btn">Reindex all</button>
+            <p>Rebuilds the index of every document. Needed after an update that reads documents better.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+    <form class="panel upload" id="upload-form" hidden>
+      <div class="dropzone full" id="dropzone" tabindex="0" role="button" aria-label="Choose a PDF, TXT or MD file">
+        <span id="drop-label">Drop a PDF here, or press to choose a file</span>
         <input type="file" id="file-input" accept=".pdf,.txt,.md" hidden>
       </div>
       <label class="field">Title
-        <input type="text" id="title-input" placeholder="e.g. Ninja Air Fryer AF300 manual">
+        <input type="text" id="title-input" placeholder="Ninja Air Fryer manual">
       </label>
       <label class="field">Category
         <select id="category-input">
@@ -283,30 +63,20 @@
           <option value="other">Other</option>
         </select>
       </label>
-      <div class="upload-actions full">
+      <div class="row full">
         <button class="btn" type="submit" id="upload-btn">Add to library</button>
+        <button class="quiet" type="button" id="upload-cancel">Close</button>
         <span class="msg" id="upload-msg" role="status"></span>
       </div>
     </form>
-  </section>
-
-  <section>
-    <div style="display: flex; align-items: baseline; justify-content: space-between;">
-      <h2>Library</h2>
-      <button class="icon-btn" id="reindex-all-btn"
-              title="Rebuild every document's index from the stored files — needed after upgrading to an image with ingestion improvements">
-        Reindex all
-      </button>
-    </div>
-    <div class="card" style="padding: 0;" id="library"></div>
+    <div id="library"></div>
   </section>
 </main>
 
-<script>
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
-  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+<footer><div class="wrap" id="stats"></div></footer>
 
+<script src="/assets/ui.js"></script>
+<script>
 /* ---- stats ---- */
 let llmEnabled = false;
 
@@ -315,23 +85,29 @@ async function loadStats() {
     const h = await (await fetch("/health")).json();
     llmEnabled = !!h.llm;
     $("stats").innerHTML =
-      `<b>${h.documents}</b> docs · <b>${h.chunks}</b> chunks · ` +
-      (h.semantic_search ? "hybrid search" : `<span class="warn">keyword-only (embeddings loading…)</span>`) +
-      (llmEnabled ? " · LLM" : "");
+      `${h.documents} documents in ${h.chunks.toLocaleString("en-GB")} indexed passages. ` +
+      (h.semantic_search ? "Searched by meaning and by keyword." : `<span class="warn">Searched by keyword only while the language model for search loads.</span>`) +
+      (llmEnabled ? " Answers come from your local model." : "");
     if (llmEnabled) {
       $("ask-hint").textContent =
-        "Runs the full loop your voice assistant uses: search the library, then ask your local model to answer from the excerpts.";
+        "Your voice assistant searches the same library. Here, your local model also writes an answer from what it finds.";
     }
-  } catch { $("stats").textContent = "service unreachable"; }
+  } catch { $("stats").textContent = "HomeGuide could not be reached."; }
 }
 
 /* ---- ask ---- */
 function renderSlips(results) {
   $("results").innerHTML = results.map(r => `
     <div class="slip">
-      <div class="cite">${esc(r.document.toUpperCase())} · ${esc(r.category)} · p.${r.page}</div>
+      <div class="cite">${esc(r.document)}<span>Page ${r.page}</span></div>
       <div class="excerpt">${esc(r.excerpt)}</div>
+      <button class="part" hidden>Show all</button>
     </div>`).join("");
+  document.querySelectorAll(".slip").forEach(slip => {
+    const text = slip.querySelector(".excerpt"), all = slip.querySelector("button");
+    all.hidden = text.scrollHeight <= text.clientHeight + 2;
+    all.addEventListener("click", () => { all.textContent = text.classList.toggle("open") ? "Show less" : "Show all"; });
+  });
 }
 
 async function runSearch() {
@@ -339,7 +115,7 @@ async function runSearch() {
   if (!q) return;
   $("ask-btn").disabled = true;
   $("answer").innerHTML = "";
-  $("results").innerHTML = `<div class="empty-note">${llmEnabled ? "searching, then asking your model…" : "searching…"}</div>`;
+  $("results").innerHTML = `<div class="hint">${llmEnabled ? "Searching, then asking your model…" : "Searching…"}</div>`;
   try {
     if (llmEnabled) {
       const res = await fetch("/api/ask", {
@@ -349,29 +125,32 @@ async function runSearch() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Request failed");
-      $("answer").innerHTML = `
-        <div class="answer">
-          <div class="cite">ANSWER · LOCAL MODEL</div>
-          <div class="text">${esc(data.answer)}</div>
-        </div>`;
+      $("answer").innerHTML = `<div class="answer">${esc(data.answer)}</div>`;
       $("results").innerHTML = "";
       if (data.results.length) renderSlips(data.results);
     } else {
       const data = await (await fetch(`/query?q=${encodeURIComponent(q)}`)).json();
       if (!data.results.length) {
-        $("results").innerHTML = `<div class="empty-note">No matches. Add the relevant manual below, or try other words.</div>`;
+        $("results").innerHTML = `<div class="hint">No matches. Add the right manual below, or try other words.</div>`;
         return;
       }
       renderSlips(data.results);
     }
   } catch (err) {
-    $("results").innerHTML = `<div class="empty-note">${esc(err.message || "Search failed — is the service running?")}</div>`;
+    $("results").innerHTML = `<div class="hint">${esc(err.message || "The search failed. Check that HomeGuide is running.")}</div>`;
   } finally { $("ask-btn").disabled = false; }
 }
 $("ask-btn").addEventListener("click", runSearch);
 $("ask-input").addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
 
 /* ---- upload ---- */
+function showUpload(open) {
+  $("upload-form").hidden = !open;
+  $("add-btn").setAttribute("aria-expanded", open);
+}
+$("add-btn").addEventListener("click", () => showUpload($("upload-form").hidden));
+$("upload-cancel").addEventListener("click", () => { showUpload(false); $("add-btn").focus(); });
+
 const dropzone = $("dropzone"), fileInput = $("file-input");
 let pickedFile = null;
 
@@ -379,7 +158,7 @@ function setPicked(file) {
   pickedFile = file;
   $("drop-label").innerHTML = file
     ? `<span class="picked">${esc(file.name)}</span>`
-    : "Drop a PDF here, or click to choose a file";
+    : "Drop a PDF here, or press to choose a file";
   if (file && !$("title-input").value) {
     $("title-input").value = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
   }
@@ -405,7 +184,7 @@ $("upload-form").addEventListener("submit", async e => {
     const res = await fetch("/api/upload", { method: "POST", body: form });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Upload failed");
-    msg.className = "msg ok"; msg.textContent = `Added "${data.title}" — indexing now.`;
+    msg.className = "msg ok"; msg.textContent = `Added “${data.title}”. It can be searched once it is indexed.`;
     setPicked(null); fileInput.value = ""; $("title-input").value = "";
     loadLibrary();
   } catch (err) {
@@ -440,32 +219,38 @@ async function loadLibrary() {
     const data = await (await fetch("/api/documents")).json();
     const docs = data.documents;
     if (!docs.length) {
-      $("library").innerHTML = `<div class="library-empty">No documents yet. Add your first manual above.</div>`;
+      $("library").innerHTML = `<div class="empty">No documents yet. Add your first manual to start the library.</div>`;
+      showUpload(true);
       return;
     }
-    $("library").innerHTML = docs.map(d => {
-      const status = d.status === "ready"
-        ? `<span class="chip ${esc(d.category)}">${esc(d.category)}</span>`
-        : `<span class="chip ${esc(d.status)}">${d.status === "processing" ? "indexing…" : "error"}</span>`;
-      const meta = d.status === "ready"
-        ? `${d.pages} pages · ${d.chunk_count} chunks · added ${esc(d.created_at.slice(0, 10))}`
-        : esc(d.filename);
-      const errLine = d.status === "error" ? `<div class="doc-error">${esc(d.error)}</div>` : "";
+    $("library").innerHTML = `<div class="shelf">${docs.map(d => {
+      const ready = d.status === "ready";
+      const added = new Date(d.created_at.replace(" ", "T") + "Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+      const kind = { manual: "", warranty: "Warranty, ", house: "House document, " }[d.category] ?? `${d.category}, `;
+      const meta = ready ? `${esc(kind)}${d.pages} ${d.pages === 1 ? "page" : "pages"}` : d.status === "processing" ? "Indexing…" : "";
       return `
-      <div class="doc">
-        <div class="doc-main">
-          <div class="doc-title">${esc(d.title)}</div>
-          <div class="doc-meta">${meta}</div>
-          ${errLine}
+      <article class="doc">
+        <a class="cover" href="/api/documents/${d.id}/file" target="_blank" rel="noopener" aria-label="Open ${esc(d.title)}">
+          <b aria-hidden="true">${esc(d.title)}</b>${ready && /\.pdf$/i.test(d.filename) ? `<img src="/api/documents/${d.id}/cover" alt="">` : ""}
+        </a>
+        <div class="doc-foot">
+          <div>
+            <h3 class="doc-title">${esc(d.title)}</h3>
+            <p class="doc-meta">${meta}</p>
+            ${d.status === "error" ? `<p class="doc-error">${esc(d.error)}</p>` : ""}
+          </div>
+          <details class="menu">
+            <summary class="icon" aria-label="More for ${esc(d.title)}">${MORE}</summary>
+            <div>
+              <p>Added ${esc(added)}${ready ? `<br>${d.chunk_count} indexed passages` : ""}</p>
+              <button data-reindex="${d.id}" data-title="${esc(d.title)}">Reindex</button>
+              <button class="danger" data-del="${d.id}" data-title="${esc(d.title)}">Delete</button>
+            </div>
+          </details>
         </div>
-        ${status}
-        <div class="doc-actions">
-          <a class="icon-btn" href="/api/documents/${d.id}/file" target="_blank" rel="noopener">Open</a>
-          <button class="icon-btn" data-reindex="${d.id}" data-title="${esc(d.title)}">Reindex</button>
-          <button class="icon-btn danger" data-del="${d.id}" data-title="${esc(d.title)}">Delete</button>
-        </div>
-      </div>`;
-    }).join("");
+      </article>`;
+    }).join("")}</div>`;
+    pictures($("library"));
 
     document.querySelectorAll("[data-del]").forEach(btn => btn.addEventListener("click", async () => {
       if (!confirm(`Delete "${btn.dataset.title}" from the library?`)) return;
@@ -488,7 +273,7 @@ async function loadLibrary() {
     if (busy) pollTimer = setTimeout(() => { loadLibrary(); loadStats(); }, 3000);
     else loadStats();
   } catch {
-    $("library").innerHTML = `<div class="library-empty">Couldn't load the library — is the service running?</div>`;
+    $("library").innerHTML = `<div class="empty">The library could not be loaded. Check that HomeGuide is running.</div>`;
   }
 }
 
