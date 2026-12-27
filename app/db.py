@@ -64,6 +64,29 @@ CREATE TABLE IF NOT EXISTS document_appliances (
     verified     INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (doc_id, appliance_id)
 );
+
+-- Recipes are not documents: they are never chunked, so they cannot disturb the
+-- tuned manual search. ingredients and steps are JSON lists of {group, text}.
+CREATE TABLE IF NOT EXISTS recipes (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    title         TEXT NOT NULL,
+    source_url    TEXT NOT NULL DEFAULT '',
+    source_name   TEXT NOT NULL DEFAULT '',
+    image_url     TEXT NOT NULL DEFAULT '',
+    servings      REAL,
+    servings_text TEXT NOT NULL DEFAULT '',
+    prep_minutes  INTEGER,
+    cook_minutes  INTEGER,
+    total_minutes INTEGER,
+    ingredients   TEXT NOT NULL DEFAULT '[]',
+    steps         TEXT NOT NULL DEFAULT '[]',
+    notes         TEXT NOT NULL DEFAULT '',
+    needs_check   INTEGER NOT NULL DEFAULT 0,
+    links         TEXT NOT NULL DEFAULT '[]',
+    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_recipes_source ON recipes(source_url) WHERE source_url != '';
 """
 
 
@@ -102,6 +125,9 @@ def connect() -> sqlite3.Connection:
         conn.executescript(SCHEMA)
         if 'active' not in {r['name'] for r in conn.execute('PRAGMA table_info(documents)')}:
             conn.execute('ALTER TABLE documents ADD COLUMN active INTEGER NOT NULL DEFAULT 1')
+            conn.commit()
+        if 'links' not in {r['name'] for r in conn.execute('PRAGMA table_info(recipes)')}:
+            conn.execute("ALTER TABLE recipes ADD COLUMN links TEXT NOT NULL DEFAULT '[]'")
             conn.commit()
         _migrate_fts_title(conn)
         _conn = conn

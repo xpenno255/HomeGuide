@@ -71,6 +71,36 @@ Assistant calls is unchanged.
 > fail with "No extractable text" — run it through OCR first (e.g. `ocrmypdf in.pdf out.pdf`)
 > and upload the result. Most manufacturer-download PDFs are fine as-is.
 
+## Recipes
+
+`/recipes` keeps your favourite recipes. Paste a link and HomeGuide saves a copy of the
+ingredients, steps, times and servings, so it is still there when the website is not.
+
+- **From a link:** the page's own recipe data (schema.org) is used, which nearly every
+  recipe site has. If a page has none and `LLM_BASE_URL` is set, the local model picks the
+  lines out; only lines that are really on the page are kept, and the recipe is marked
+  "please check" until you save it once by hand.
+- **Paste or type:** for a book, a message, or a site that refuses automatic readers.
+- **Servings:** change the number and the ingredient amounts follow ("2 x 400g tins" →
+  "4 x 400g tins"). Amounts written inside the steps are not changed, and the page says so.
+
+- **Measures:** recipes are shown and read out in metric: cups, pints and fluid ounces in ml,
+  pounds and ounces in grams, inches in cm and Fahrenheit in °C. Spoons stay spoons. When the
+  website gives a metric amount itself, that one is used. The original words are kept;
+  “Show as written” shows them, and Edit changes them.
+- **Notes:** the cook's notes and tips are saved with the recipe when the page marks them. For a
+  recipe that was saved without, use “Look for notes and links on the website”; notes that are
+  already there are left alone.
+- **Heat:** the oven temperature and the hob settings are picked out of the steps.
+- **Recipes that use another one:** when a page is saved, links from its ingredients or steps to
+  other recipes on the same website are kept, with a button to save those too. Once both are
+  here they are linked, whichever came first. An ingredient that has the whole name of another
+  recipe is linked as well, and any two can be linked by hand under “Linked recipes”.
+
+Recipes are kept apart from the document index and do not affect manual search. Links to
+addresses on your own network are refused. The JSON API is under `/api/recipes`
+(`/api/recipes/find?q=` finds one by a spoken name); see `/api/docs`.
+
 ## 3. Wire up Home Assistant
 
 ### Option A: the HomeGuide integration (recommended)

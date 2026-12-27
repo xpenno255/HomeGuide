@@ -7,6 +7,15 @@ Endpoints:
   GET  /api/documents          list documents
   DELETE /api/documents/{id}   remove a document
   GET  /api/documents/{id}/file  original PDF
+  GET  /recipes                favourite recipes page
+  GET  /api/recipes?q=...      list or search recipes; POST adds one by hand
+  GET  /api/recipes/find?q=... the recipe that was asked for by name (used by voice)
+  POST /api/recipes/link       save the recipe of a web page
+  POST /api/recipes/paste      read a recipe out of pasted text, without saving it
+  GET  /api/recipes/{id}?servings=N   one recipe in metric measures, its amounts changed for N; PUT, DELETE
+                               as_written=true gives the website's own measures
+  POST /api/recipes/{id}/links        this recipe uses another one; DELETE takes that away
+  POST /api/recipes/{id}/look         look on its website for notes and for recipes it links to
   GET  /health                 liveness + index stats
 """
 
@@ -16,11 +25,11 @@ import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, UploadFile
+from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, StrictBool
 
-from . import catalog, db, embeddings, ingest, llm, procedure, search
+from . import catalog, db, embeddings, ingest, llm, procedure, recipe_page, recipes, search
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("homeguide")
@@ -320,3 +329,136 @@ def get_file(doc_id: int):
     if not path.exists():
         raise HTTPException(status_code=404, detail="File missing on disk")
     return FileResponse(path, filename=row["filename"])
+
+
+# ---- recipes ----
+
+class RecipeLine(BaseModel):
+    group: str = Field(default="", max_length=200)
+    text: str = Field(max_length=5000)
+
+
+class RecipeInput(BaseModel):
+    title: str = Field(max_length=200)
+    source_url: str = Field(default="", max_length=2000)
+    source_name: str = Field(default="", max_length=200)
+    image_url: str = Field(default="", max_length=2000)
+    servings: float | None = Field(default=None, gt=0, le=500)
+    servings_text: str = Field(default="", max_length=80)
+    prep_minutes: int | None = Field(default=None, gt=0, le=20160)
+    cook_minutes: int | None = Field(default=None, gt=0, le=20160)
+    total_minutes: int | None = Field(default=None, gt=0, le=20160)
+    ingredients: list[RecipeLine] = Field(max_length=200)
+    steps: list[RecipeLine] = Field(max_length=200)
+    notes: str = Field(default="", max_length=10000)
+
+
+class RecipeLink(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+class RecipePart(BaseModel):
+    recipe_id: int
+    phrase: str = Field(default="", max_length=5000)
+
+
+class RecipeText(BaseModel):
+    text: str = Field(min_length=1, max_length=100_000)
+
+
+@app.get("/recipes")
+def recipes_page():
+    return FileResponse(STATIC_DIR / "recipes.html")
+
+
+@app.get("/api/recipes")
+def list_recipes(q: str = ""):
+    return {"recipes": recipes.search(q)}
+
+
+@app.get("/api/recipes/find")
+def find_recipe(q: str = Query(min_length=1, max_length=200)):
+    return recipes.find(q)
+
+
+@app.post("/api/recipes/link")
+def add_recipe_link(payload: RecipeLink):
+    try:
+        return recipes.add_link(payload.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/recipes/paste")
+def read_recipe_text(payload: RecipeText):
+    if not llm.enabled():
+        raise HTTPException(status_code=503, detail="Reading pasted text needs the local model (LLM_BASE_URL). Fill in the boxes by hand instead.")
+    try:
+        recipe = recipe_page.from_text(payload.text)
+    except Exception as exc:
+        log.exception("The model could not read a pasted recipe")
+        raise HTTPException(status_code=502, detail="The local model did not answer. Fill in the boxes by hand, or try again.") from exc
+    if recipe is None:
+        raise HTTPException(status_code=422, detail="No ingredients and steps were found in that text.")
+    return recipe
+
+
+@app.post("/api/recipes")
+def create_recipe(payload: RecipeInput):
+    try:
+        return recipes.save(payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/recipes/{recipe_id}")
+def get_recipe(recipe_id: int, servings: float | None = Query(default=None, gt=0, le=500), as_written: bool = False):
+    try:
+        recipe = recipes.get(recipe_id, servings, as_written)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    return recipe
+
+
+@app.put("/api/recipes/{recipe_id}")
+def update_recipe(recipe_id: int, payload: RecipeInput):
+    """Saving a recipe by hand is what checks it, so the mark for that goes."""
+    try:
+        return recipes.save(payload.model_dump(), recipe_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Recipe not found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/recipes/{recipe_id}")
+def delete_recipe(recipe_id: int):
+    if not recipes.delete(recipe_id):
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    return {"deleted": recipe_id}
+
+
+def _links(change, *args):
+    try:
+        return change(*args)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Recipe not found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/recipes/{recipe_id}/links")
+def link_recipes(recipe_id: int, payload: RecipePart):
+    return _links(recipes.join, recipe_id, payload.recipe_id, payload.phrase)
+
+
+@app.delete("/api/recipes/{recipe_id}/links")
+def unlink_recipes(recipe_id: int, other: int | None = None, url: str = ""):
+    return _links(recipes.part, recipe_id, other, url)
+
+
+@app.post("/api/recipes/{recipe_id}/look")
+def look_at_the_website(recipe_id: int):
+    return _links(recipes.look_again, recipe_id)

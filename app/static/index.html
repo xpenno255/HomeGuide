@@ -76,6 +76,9 @@
   .stats b { color: var(--ink); font-weight: 500; }
   .stats .warn { color: var(--amber); }
 
+  .pages { display: flex; gap: 14px; font-weight: 600; font-size: 15px; }
+  .pages a { text-decoration: none; }
+
   main { max-width: 880px; margin: 0 auto; padding: 26px 20px 70px; }
 
   section { margin-bottom: 34px; }
@@ -241,6 +244,7 @@
       <h1>Home<span>Guide</span></h1>
       <p>Household document library for your voice assistant</p>
     </div>
+    <nav class="pages"><b>Documents</b> <a href="/recipes">Recipes</a></nav>
     <div class="stats" id="stats">loading…</div>
   </div>
 </header>

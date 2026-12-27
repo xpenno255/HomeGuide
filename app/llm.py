@@ -59,13 +59,7 @@ def _model() -> str:
         return _resolved_model
 
 
-def ask(question: str, results: list[dict]) -> str:
-    excerpts = "\n\n".join(
-        f"[{i}] {r['document']} ({r['category']}), page {r['page']}:\n{r['excerpt']}"
-        for i, r in enumerate(results, start=1)
-    )
-    user_msg = f"Document library excerpts:\n\n{excerpts}\n\nQuestion: {question}"
-
+def complete(system: str, user: str, max_tokens: int = 400, temperature: float = 0.0) -> str:
     resp = httpx.post(
         f"{BASE_URL}/chat/completions",
         headers=_headers(),
@@ -73,12 +67,21 @@ def ask(question: str, results: list[dict]) -> str:
         json={
             "model": _model(),
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": user_msg},
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
             ],
-            "temperature": 0.2,
-            "max_tokens": 400,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
         },
     )
     resp.raise_for_status()
-    return resp.json()["choices"][0]["message"]["content"].strip()
+    return (resp.json()["choices"][0]["message"]["content"] or "").strip()
+
+
+def ask(question: str, results: list[dict]) -> str:
+    excerpts = "\n\n".join(
+        f"[{i}] {r['document']} ({r['category']}), page {r['page']}:\n{r['excerpt']}"
+        for i, r in enumerate(results, start=1)
+    )
+    return complete(SYSTEM_PROMPT, f"Document library excerpts:\n\n{excerpts}\n\nQuestion: {question}",
+                    temperature=0.2)
