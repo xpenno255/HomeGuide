@@ -53,7 +53,7 @@ Push to `main` → GitHub Actions builds `ghcr.io/xpenno255/homeguide:latest` (p
 
 ## Architecture
 
-Single FastAPI app ([app/main.py](app/main.py)), single SQLite DB (one shared connection + `db.lock`, WAL mode). Two consumer-facing paths:
+Single FastAPI app ([app/main.py](app/main.py)), single SQLite DB (a connection per thread from `db.connect()`, WAL mode; every write goes inside `with db.lock:` and commits there, and is undone if it fails). Two consumer-facing paths:
 
 - `GET /query` — called by Home Assistant. Response size is budgeted for a small model's context (k excerpts × 800 chars); don't inflate it.
 - `POST /api/ask` — web-UI only. Same search, then answers via any OpenAI-compatible server (`LLM_BASE_URL`, model auto-detected from `/v1/models`). Never used by HA.

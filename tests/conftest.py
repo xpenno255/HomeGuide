@@ -2,7 +2,7 @@
 
 Two things make this app awkward to test, and both are handled here:
 
-1. Module-level state — `db` holds one shared connection and reads its paths
+1. Module-level state — `db` holds a connection per thread and reads its paths
    from module globals, `search` caches every embedding in a module global.
    Each test gets a fresh temp DATA_DIR and a reset of both.
 2. Embeddings — the real model is a 130 MB download and its scores are only
@@ -67,13 +67,10 @@ def data_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DATA_DIR", tmp_path)
     monkeypatch.setattr(db, "PDF_DIR", tmp_path / "pdfs")
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "homeguide.db")
-    monkeypatch.setattr(db, "_conn", None)
+    db.close()
     search.invalidate_cache()
     yield tmp_path
-    conn = getattr(db, "_conn", None)
-    if conn is not None:
-        conn.close()
-    monkeypatch.setattr(db, "_conn", None)
+    db.close()
     search.invalidate_cache()
 
 

@@ -348,13 +348,8 @@ def get_file(doc_id: int):
 
 @app.get("/api/documents/{doc_id}/cover")
 def get_cover(doc_id: int):
-    cover = covers.path(doc_id)
-    if not cover.exists():
-        # The page asks for every cover at once, and the shared connection cannot run one query in two threads
-        conn = db.connect()
-        with db.lock:
-            row = conn.execute("SELECT filename FROM documents WHERE id = ?", (doc_id,)).fetchone()
-        cover = row and covers.get(doc_id, db.pdf_path(doc_id, row["filename"]))
+    row = db.connect().execute("SELECT filename FROM documents WHERE id = ?", (doc_id,)).fetchone()
+    cover = row and covers.get(doc_id, db.pdf_path(doc_id, row["filename"]))
     if not cover:
         raise HTTPException(status_code=404, detail="No cover for this document")
     # A document's file never changes and its id is never used again

@@ -1,7 +1,8 @@
 """SQLite storage: documents, chunks, and an FTS5 index over chunk text.
 
-A single shared connection guarded by `lock` is enough at homelab scale;
-WAL mode keeps reads from blocking during ingestion.
+Every thread has its own connection. One shared by all of them mixed up the
+answers when the same query ran in two threads at once: rows went missing and
+requests failed. WAL mode lets them read while one writes. Writes take `lock`.
 """
 
 import logging
@@ -16,8 +17,30 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", "./data"))
 PDF_DIR = DATA_DIR / "pdfs"
 DB_PATH = DATA_DIR / "homeguide.db"
 
-lock = threading.Lock()
-_conn: sqlite3.Connection | None = None
+_local = threading.local()  # .conn, and .path it was opened for
+_setup = threading.Lock()
+_ready: Path | None = None  # the database whose tables have been created and brought up to date
+
+
+class _WriteLock:
+    """One writer at a time. A write that fails is undone at once: left open, it
+    would keep every other thread's connection from writing."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+
+    def __enter__(self):
+        self._lock.acquire()
+
+    def __exit__(self, failed, *_):
+        try:
+            if failed and (conn := getattr(_local, "conn", None)) is not None:
+                conn.rollback()
+        finally:
+            self._lock.release()
+
+
+lock = _WriteLock()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -113,27 +136,47 @@ def _migrate_fts_title(conn: sqlite3.Connection) -> None:
     log.info("Migration complete. Reindex documents to add titles to embeddings too.")
 
 
+def _prepare(conn: sqlite3.Connection) -> None:
+    """Create the tables, or bring those of an older version up to date."""
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.executescript(SCHEMA)
+    if 'active' not in {r['name'] for r in conn.execute('PRAGMA table_info(documents)')}:
+        conn.execute('ALTER TABLE documents ADD COLUMN active INTEGER NOT NULL DEFAULT 1')
+    recipe_columns = {r['name'] for r in conn.execute('PRAGMA table_info(recipes)')}
+    if 'links' not in recipe_columns:
+        conn.execute("ALTER TABLE recipes ADD COLUMN links TEXT NOT NULL DEFAULT '[]'")
+    if 'video_url' not in recipe_columns:
+        conn.execute("ALTER TABLE recipes ADD COLUMN video_url TEXT NOT NULL DEFAULT ''")
+    conn.commit()
+    _migrate_fts_title(conn)
+
+
 def connect() -> sqlite3.Connection:
-    global _conn
-    if _conn is None:
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        PDF_DIR.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    """This thread's connection. Do not hand it to another thread."""
+    global _ready
+    if getattr(_local, "conn", None) is not None and _local.path == DB_PATH:
+        return _local.conn
+    with _setup:
+        if _ready != DB_PATH:
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            PDF_DIR.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(DB_PATH)
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA foreign_keys=ON")
-        conn.executescript(SCHEMA)
-        if 'active' not in {r['name'] for r in conn.execute('PRAGMA table_info(documents)')}:
-            conn.execute('ALTER TABLE documents ADD COLUMN active INTEGER NOT NULL DEFAULT 1')
-            conn.commit()
-        if 'links' not in {r['name'] for r in conn.execute('PRAGMA table_info(recipes)')}:
-            conn.execute("ALTER TABLE recipes ADD COLUMN links TEXT NOT NULL DEFAULT '[]'")
-        if 'video_url' not in {r['name'] for r in conn.execute('PRAGMA table_info(recipes)')}:
-            conn.execute("ALTER TABLE recipes ADD COLUMN video_url TEXT NOT NULL DEFAULT ''")
-            conn.commit()
-        _migrate_fts_title(conn)
-        _conn = conn
-    return _conn
+        if _ready != DB_PATH:
+            _prepare(conn)
+            _ready = DB_PATH
+    _local.conn, _local.path = conn, DB_PATH
+    return conn
+
+
+def close() -> None:
+    """Close this thread's connection and check the tables again on the next one (used by the tests)."""
+    global _ready
+    if getattr(_local, "conn", None) is not None:
+        _local.conn.close()
+        _local.conn = None
+    _ready = None
 
 
 def pdf_path(doc_id: int, filename: str) -> Path:

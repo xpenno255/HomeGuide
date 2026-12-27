@@ -68,7 +68,7 @@ def library(tmp_path_factory):
 
     tmp = tmp_path_factory.mktemp("corpus")
     db.DATA_DIR, db.PDF_DIR, db.DB_PATH = tmp, tmp / "pdfs", tmp / "homeguide.db"
-    db._conn = None
+    db.close()
     search.invalidate_cache()
 
     sources = [(RECIPE_TITLE, Path(RECIPES)), ("Bosch dishwasher manual", None)]
@@ -95,8 +95,7 @@ def library(tmp_path_factory):
 
     assert conn.execute("SELECT COUNT(*) AS n FROM chunks").fetchone()["n"] > 50
     yield search
-    conn.close()
-    db._conn = None
+    db.close()
     search.invalidate_cache()
 
 

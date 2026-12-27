@@ -330,7 +330,7 @@ class TestFtsTitleMigration:
         monkeypatch.setattr(db, "DATA_DIR", tmp_path)
         monkeypatch.setattr(db, "PDF_DIR", tmp_path / "pdfs")
         monkeypatch.setattr(db, "DB_PATH", tmp_path / "homeguide.db")
-        monkeypatch.setattr(db, "_conn", None)
+        db.close()
         tmp_path.mkdir(parents=True, exist_ok=True)
         raw = sqlite3.connect(tmp_path / "homeguide.db")
         raw.executescript(
@@ -354,7 +354,7 @@ class TestFtsTitleMigration:
         conn = db.connect()
         columns = {r["name"] for r in conn.execute("PRAGMA table_info(chunks_fts)")}
         assert "title" in columns
-        conn.close()
+        db.close()
 
     def test_migration_backfills_titles_from_existing_chunks(self, tmp_path, monkeypatch):
         db = self._legacy_db(tmp_path, monkeypatch)
@@ -363,7 +363,7 @@ class TestFtsTitleMigration:
             "SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?", ('title:"fryer"',)
         ).fetchone()
         assert row is not None, "titles were not backfilled"
-        conn.close()
+        db.close()
 
     def test_migration_preserves_body_text(self, tmp_path, monkeypatch):
         db = self._legacy_db(tmp_path, monkeypatch)
@@ -372,4 +372,4 @@ class TestFtsTitleMigration:
             "SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?", ('text:"damp"',)
         ).fetchone()
         assert row is not None
-        conn.close()
+        db.close()
