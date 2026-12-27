@@ -96,6 +96,14 @@ ingredients, steps, times and servings, so it is still there when the website is
   other recipes on the same website are kept, with a button to save those too. Once both are
   here they are linked, whichever came first. An ingredient that has the whole name of another
   recipe is linked as well, and any two can be linked by hand under “Linked recipes”.
+- **From a YouTube video:** paste its link in the same box. HomeGuide uses the written recipe that
+  the video links to, else the recipe in its description, else what is said in it (its captions,
+  read by the local model; this needs `LLM_BASE_URL`). You always check the result before it is
+  saved: amounts that could not be found in the captions are listed, and a video with several
+  dishes gives one recipe each. A recipe that is only shown on the screen cannot be read. No
+  account or key is needed and no video is downloaded. When YouTube changes and reading stops
+  working, HomeGuide fetches the latest [yt-dlp](https://github.com/yt-dlp/yt-dlp) from PyPI into
+  the data folder, at most once a day.
 
 Recipes are kept apart from the document index and do not affect manual search. Links to
 addresses on your own network are refused. The JSON API is under `/api/recipes`

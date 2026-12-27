@@ -59,21 +59,21 @@ def _model() -> str:
         return _resolved_model
 
 
-def complete(system: str, user: str, max_tokens: int = 400, temperature: float = 0.0) -> str:
-    resp = httpx.post(
-        f"{BASE_URL}/chat/completions",
-        headers=_headers(),
-        timeout=TIMEOUT,
-        json={
-            "model": _model(),
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        },
-    )
+def complete(system: str, user: str, max_tokens: int = 400, temperature: float = 0.0, schema: dict | None = None) -> str:
+    """schema: the JSON the answer has to be. A server that does not know how gets the question without it."""
+    body = {
+        "model": _model(),
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    form = {"response_format": {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}} if schema else {}
+    resp = httpx.post(f"{BASE_URL}/chat/completions", headers=_headers(), timeout=TIMEOUT, json=body | form)
+    if form and resp.status_code in (400, 422):
+        resp = httpx.post(f"{BASE_URL}/chat/completions", headers=_headers(), timeout=TIMEOUT, json=body)
     resp.raise_for_status()
     return (resp.json()["choices"][0]["message"]["content"] or "").strip()
 

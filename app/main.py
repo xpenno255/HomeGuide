@@ -10,7 +10,7 @@ Endpoints:
   GET  /recipes                favourite recipes page
   GET  /api/recipes?q=...      list or search recipes; POST adds one by hand
   GET  /api/recipes/find?q=... the recipe that was asked for by name (used by voice)
-  POST /api/recipes/link       save the recipe of a web page
+  POST /api/recipes/link       save the recipe of a web page; for a YouTube video, read it without saving it
   POST /api/recipes/paste      read a recipe out of pasted text, without saving it
   GET  /api/recipes/{id}?servings=N   one recipe in metric measures, its amounts changed for N; PUT, DELETE
                                as_written=true gives the website's own measures
@@ -338,6 +338,12 @@ class RecipeLine(BaseModel):
     text: str = Field(max_length=5000)
 
 
+class RecipePage(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+    phrase: str = Field(default="", max_length=5000)
+    title: str = Field(default="", max_length=200)
+
+
 class RecipeInput(BaseModel):
     title: str = Field(max_length=200)
     source_url: str = Field(default="", max_length=2000)
@@ -351,10 +357,13 @@ class RecipeInput(BaseModel):
     ingredients: list[RecipeLine] = Field(max_length=200)
     steps: list[RecipeLine] = Field(max_length=200)
     notes: str = Field(default="", max_length=10000)
+    video_url: str = Field(default="", max_length=2000)
+    links: list[RecipePage] | None = Field(default=None, max_length=20)
 
 
 class RecipeLink(BaseModel):
     url: str = Field(min_length=1, max_length=2000)
+    again: bool = False
 
 
 class RecipePart(BaseModel):
@@ -384,7 +393,7 @@ def find_recipe(q: str = Query(min_length=1, max_length=200)):
 @app.post("/api/recipes/link")
 def add_recipe_link(payload: RecipeLink):
     try:
-        return recipes.add_link(payload.url)
+        return recipes.add_link(payload.url, payload.again)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

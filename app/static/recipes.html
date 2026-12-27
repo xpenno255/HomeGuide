@@ -194,10 +194,11 @@
       <h2>Add a recipe</h2>
       <div class="card">
         <form class="row" id="link-form">
-          <input type="url" id="link" placeholder="Paste a link to a recipe" aria-label="Link to a recipe" required>
+          <input type="url" id="link" placeholder="Paste a link to a recipe or a YouTube video" aria-label="Link to a recipe or a YouTube video" required>
           <button class="btn" id="link-btn">Save recipe</button>
         </form>
         <p class="msg" id="link-msg" role="status"></p>
+        <div class="row" id="video-found" hidden style="margin-bottom: 12px;"></div>
         <div class="row">
           <button class="icon-btn" id="paste-open">Paste a recipe</button>
           <button class="icon-btn" id="hand-open">Type one in</button>
@@ -275,18 +276,40 @@ let typing;
 $("search").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(loadList, 200); });
 
 /* ---- adding ---- */
-$("link-form").addEventListener("submit", async e => {
-  e.preventDefault();
+const isVideo = u => /^(?:https?:\/\/)?(?:[\w-]+\.)*(?:youtube\.com|youtu\.be|youtube-nocookie\.com)\//i.test(u.trim());
+/* Buttons under the link box: the recipes that were read in a video, or the ones saved from it before. */
+function offer(buttons) {
+  $("video-found").hidden = !buttons.length;
+  $("video-found").replaceChildren(...buttons.map(([text, act]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "icon-btn"; b.textContent = text; b.addEventListener("click", act);
+    return b;
+  }));
+}
+const check = d => edit(d, d.note, d.doubts);
+function fromVideo(r, url) {
+  if (!r.drafts.length) {
+    say("link-msg", `Already saved from this video: ${r.saved.map(s => `“${s.title}”`).join(", ")}.`, "ok");
+    return offer([...r.saved.map(s => ["Open " + s.title, () => { location.hash = s.id; }]), ["Read the video again", () => addLink(url, true)]]);
+  }
+  say("link-msg", r.drafts.length > 1 ? `This video has ${r.drafts.length} recipes. Choose one to check and save, then come back for the next.` : `Found “${r.drafts[0].title}”. It is not saved until you save it.`, "ok");
+  offer(r.drafts.map(d => [`Check “${d.title}”`, () => check(d)]));
+  if (r.drafts.length === 1) check(r.drafts[0]);
+}
+async function addLink(url, again = false) {
   $("link-btn").disabled = true;
-  say("link-msg", "Reading the page…");
+  offer([]);
+  say("link-msg", isVideo(url) ? "Reading what is written and said in the video. This can take half a minute…" : "Reading the page…");
   try {
-    const r = await api("/api/recipes/link", "POST", { url: $("link").value });
+    const r = await api("/api/recipes/link", "POST", { url, again });
+    if (r.drafts) { fromVideo(r, url); $("link").value = ""; return; }
     say("link-msg", r.already ? `“${r.title}” was already saved.` : `Saved “${r.title}”.`, "ok");
     $("link").value = "";
     loadList();
   } catch (err) { say("link-msg", err.message, "err"); }
   finally { $("link-btn").disabled = false; }
-});
+}
+$("link-form").addEventListener("submit", e => { e.preventDefault(); addLink($("link").value); });
 $("paste-open").addEventListener("click", () => { $("paste-form").hidden = false; $("paste-text").focus(); });
 $("paste-cancel").addEventListener("click", () => { $("paste-form").hidden = true; });
 $("paste-form").addEventListener("submit", async e => {
@@ -331,7 +354,7 @@ async function openRecipe(id, servings) {
     <p style="margin-bottom: 14px;"><a href="#">← All recipes</a></p>
     <div class="card recipe">
       <h1>${esc(r.title)}</h1>
-      <div class="meta">${times.join(" · ")}${web(r.source_url) ? `${times.length ? " · " : ""}<a href="${esc(r.source_url)}" target="_blank" rel="noopener noreferrer">${esc(r.source_name || "website")}</a>` : ""}</div>
+      <div class="meta">${times.join(" · ")}${web(r.source_url) ? `${times.length ? " · " : ""}<a href="${esc(r.source_url)}" target="_blank" rel="noopener noreferrer">${esc(r.source_name || "website")}</a>` : r.source_name ? `${times.length ? " · " : ""}${esc(r.source_name)}` : ""}${web(r.video_url) ? ` · <a href="${esc(r.video_url)}" target="_blank" rel="noopener noreferrer">Watch the video</a>` : ""}</div>
       ${r.needs_check ? `<div class="check">This page had no recipe data, so the local model picked out the lines. Check it against the website, then use Edit and Save.</div>` : ""}
       <div class="row" style="margin-top: 14px;">
         ${r.servings ? `<span class="serves"><button class="icon-btn" id="fewer" aria-label="Fewer">−</button><b>${+now.toFixed(2)}</b><button class="icon-btn" id="more" aria-label="More">+</button>
@@ -402,10 +425,11 @@ function toLines(text) {
     return [{ group, text: l }];
   });
 }
-function edit(r, note) {
+function edit(r, note, doubts = []) {
   $("edit-view").innerHTML = `
     <div class="form">
-      ${note ? `<p class="full check" style="margin: 0;">${esc(note)}</p>` : ""}
+      ${note ? `<div class="full check" style="margin: 0;"><p>${esc(note)}${web(r.video_url) ? ` <a href="${esc(r.video_url)}" target="_blank" rel="noopener noreferrer">Watch the video</a>` : ""}</p>
+        ${doubts.length ? `<p style="margin-top: 8px;"><b>Not clearly heard, so the numbers may be wrong:</b></p><ul style="padding-left: 20px;">${doubts.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}</div>` : ""}
       <label class="field full">Name<input id="e-title" required maxlength="200" value="${esc(r.title)}"></label>
       <label class="field">Serves<input id="e-servings" type="number" step="any" min="0.1" max="500" value="${esc(r.servings)}"></label>
       <label class="field">Prep, minutes<input id="e-prep" type="number" min="1" max="20160" value="${esc(r.prep_minutes)}"></label>
@@ -432,6 +456,7 @@ function edit(r, note) {
         prep_minutes: num("e-prep"), cook_minutes: num("e-cook"), total_minutes: num("e-total"),
         ingredients: toLines($("e-ingredients").value), steps: toLines($("e-steps").value), notes: $("e-notes").value,
         source_url: $("e-link").value, source_name: $("e-link").value === (r.source_url || "") ? r.source_name || "" : "", image_url: r.image_url || "",
+        video_url: r.video_url || "", ...(!r.id && r.links && { links: r.links }),
       });
       if (location.hash === "#" + saved.id) route(); else location.hash = saved.id;
     } catch (err) { say("e-msg", err.message, "err"); $("e-save").disabled = false; }

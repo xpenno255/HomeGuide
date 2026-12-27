@@ -5,14 +5,14 @@ import re
 from difflib import SequenceMatcher
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from . import amounts, db, measures, recipe_page
+from . import amounts, db, measures, recipe_page, video
 
 log = logging.getLogger("homeguide")
 
 SUMMARY = ("id", "title", "source_url", "source_name", "image_url", "servings", "servings_text",
-           "prep_minutes", "cook_minutes", "total_minutes", "needs_check")
+           "prep_minutes", "cook_minutes", "total_minutes", "needs_check", "video_url")
 FIELDS = ("title", "source_url", "source_name", "image_url", "servings", "servings_text", "prep_minutes",
-          "cook_minutes", "total_minutes", "ingredients", "steps", "notes", "needs_check")
+          "cook_minutes", "total_minutes", "ingredients", "steps", "notes", "needs_check", "video_url")
 IGNORED = {"a", "an", "the", "my", "our", "recipe", "recipes", "for", "of", "with", "and", "in", "some", "easy", "best"}
 SAME = {"chili": "chilli", "chile": "chilli", "chilies": "chilli", "yogurt": "yoghurt", "lasagna": "lasagne"}
 
@@ -159,7 +159,7 @@ def _found(page, url, recipe) -> list[dict]:
 
 
 def link(url: str) -> str:
-    """The same page has one link: without its position on the page or tracking tags."""
+    """The same page has one link: without its position on the page or tracking tags. So has the same video."""
     url = url.strip()
     if "://" not in url and re.match(r"[\w-]+(?:\.[\w-]+)+(?:[/?]|$)", url):
         url = "https://" + url
@@ -170,6 +170,8 @@ def link(url: str) -> str:
         host = None
     if not host or parts.scheme not in ("http", "https"):
         raise ValueError("That is not a web link.")
+    if id_ := video.video_id(url):
+        return video.link(id_)
     query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
              if not re.match(r"utm_|fbclid$|gclid$|mc_[ce]id$|igsh", k)]
     return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path or "/", urlencode(query), ""))
@@ -198,6 +200,7 @@ def save(data: dict, recipe_id: int | None = None) -> dict:
     values["source_url"] = link(values["source_url"]) if values["source_url"] else ""
     for name in ("source_name", "image_url", "servings_text", "notes"):
         values[name] = (values[name] or "").strip()
+    values["video_url"] = link(values["video_url"]) if values["video_url"] else ""
     if values["source_url"] and not values["source_name"]:
         values["source_name"] = urlsplit(values["source_url"]).hostname.removeprefix("www.")
     if values["image_url"] and urlsplit(values["image_url"]).scheme not in ("http", "https"):
@@ -230,9 +233,19 @@ def delete(recipe_id: int) -> bool:
     return bool(cur.rowcount)
 
 
-def add_link(url: str) -> dict:
-    """Read a page and save its recipe. A link that is already here is given back as it is."""
+def add_link(url: str, again: bool = False) -> dict:
+    """Read a page and save its recipe. A link that is already here is given back as it is.
+    A video gives drafts, not saved: they are to be checked by a person first. again: also when it was read before."""
     url = link(url)
+    if id_ := video.video_id(url):
+        saved = [_row(r, whole=False) for r in _all() if url in (r["video_url"], r["source_url"])]
+        if saved and not again:
+            return {"saved": saved, "drafts": []}
+        drafts = video.read(id_)
+        have = [h for d in drafts if d["source_url"] and (h := by_link(link(d["source_url"])))]  # its written recipe
+        return {"saved": have or saved, "drafts": [] if have else drafts}
+    if urlsplit(url).hostname in video.SITES:
+        raise ValueError("That is not a link to one video. Open the video and copy its link.")
     if have := by_link(url):
         return {**have, "already": True}
     page, final = recipe_page.fetch(url)

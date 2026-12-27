@@ -331,6 +331,12 @@ def from_text(text: str, title: str = "") -> dict | None:
         return None
     if not isinstance(data, dict):
         return None
+    recipe = checked(data, text, title)
+    return recipe if recipe["ingredients"] and recipe["steps"] else None
+
+
+def checked(data: dict, text: str, title: str = "") -> dict:
+    """What the model copied, without the lines that are not in the text."""
     source = _key(text)
 
     def kept(name):
@@ -343,11 +349,10 @@ def from_text(text: str, title: str = "") -> dict | None:
 
     number, words = servings(copied("servings"))
     prep, cook = minutes(copied("prep")), minutes(copied("cook"))
-    recipe = {"title": (copied("title") or title)[:200], "servings": number, "servings_text": words,
-              "prep_minutes": prep, "cook_minutes": cook, "total_minutes": (prep or 0) + (cook or 0) or None,
-              "image_url": "", "ingredients": kept("ingredients"), "steps": kept("steps"),
-              "notes": "\n".join(i["text"] for i in kept("notes"))[:8000]}
-    return recipe if recipe["ingredients"] and recipe["steps"] else None
+    return {"title": (copied("title") or title)[:200], "servings": number, "servings_text": words,
+            "prep_minutes": prep, "cook_minutes": cook, "total_minutes": (prep or 0) + (cook or 0) or None,
+            "image_url": "", "ingredients": kept("ingredients"), "steps": kept("steps"),
+            "notes": "\n".join(i["text"] for i in kept("notes"))[:8000]}
 
 
 # ---- the cook's notes ----

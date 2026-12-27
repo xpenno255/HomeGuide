@@ -128,6 +128,8 @@ def connect() -> sqlite3.Connection:
             conn.commit()
         if 'links' not in {r['name'] for r in conn.execute('PRAGMA table_info(recipes)')}:
             conn.execute("ALTER TABLE recipes ADD COLUMN links TEXT NOT NULL DEFAULT '[]'")
+        if 'video_url' not in {r['name'] for r in conn.execute('PRAGMA table_info(recipes)')}:
+            conn.execute("ALTER TABLE recipes ADD COLUMN video_url TEXT NOT NULL DEFAULT ''")
             conn.commit()
         _migrate_fts_title(conn)
         _conn = conn
